@@ -3,9 +3,8 @@
 import { useState } from 'react'
 import clsx from 'clsx'
 
-import { signOut } from '@/app/actions/auth'
 import { ChibiEntry, type Chibi } from '@/components/ChibiEntry'
-import { FIELD_CLASSES, LINK_CLASSES } from '@/components/classNames'
+import { FIELD_CLASSES } from '@/components/classNames'
 import { Container } from '@/components/Container'
 import { PendingEntry } from '@/components/PendingEntry'
 import { PhotoPicker, type Photo } from '@/components/PhotoPicker'
@@ -96,14 +95,7 @@ export function ChibiStudio() {
   return (
     <div className="pt-16 pb-12 sm:pb-4 lg:pt-12">
       <Container>
-        <div className="flex items-baseline justify-between gap-4">
-          <h1 className="text-2xl/7 font-bold text-slate-900">Create your chibi</h1>
-          <form action={signOut}>
-            <button type="submit" className={LINK_CLASSES}>
-              Sign out
-            </button>
-          </form>
-        </div>
+        <h1 className="text-2xl/7 font-bold text-slate-900">Create your chibi</h1>
         <form onSubmit={generate} className="mt-8 space-y-10">
           <section>
             <SectionHeading colors={['fill-indigo-300', 'fill-blue-300']}>
