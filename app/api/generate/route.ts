@@ -7,13 +7,10 @@ import {
   STYLES,
   buildPrompt,
 } from '@/lib/styles'
-import { createClient } from '@/lib/supabase/server'
 
 const SIZE = '1024x1024'
 // Always return a solid background rather than letting the model choose transparency.
 const BACKGROUND = 'opaque'
-// At High quality this caps spending at about $3.25 per user per day.
-const DAILY_IMAGE_LIMIT = 25
 
 function errorResponse(message: string, status: number) {
   return Response.json({ error: message }, { status })
@@ -38,19 +35,6 @@ async function hasImageSignature(photo: File) {
 }
 
 export async function POST(request: Request) {
-  // getUser asks Supabase rather than trusting the cookie, so a removed user is
-  // locked out right away. It runs first so that signed-out requests cost nothing.
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) {
-    return errorResponse(
-      'Your session has ended. Download any images you want to keep, then reload the page to sign in.',
-      401,
-    )
-  }
-
   const apiKey = process.env.OPENAI_API_KEY
   if (!apiKey) {
     return errorResponse('The server is missing OPENAI_API_KEY.', 500)
@@ -87,23 +71,6 @@ export async function POST(request: Request) {
   }
   if (photo && photo.size > MAX_UPLOAD_BYTES) {
     return errorResponse('Photos must be 4 MB or smaller.', 400)
-  }
-
-  // Taken last so that invalid requests don't use up a credit. If it can't be
-  // checked, nothing is sent to OpenAI.
-  const { data: hasCredit, error: creditError } = await supabase.rpc(
-    'consume_image_credit',
-    { daily_limit: DAILY_IMAGE_LIMIT },
-  )
-  if (creditError) {
-    console.error('Daily limit check failed', creditError.code, creditError.message)
-    return errorResponse('Could not check your daily limit. Please try again.', 503)
-  }
-  if (!hasCredit) {
-    return errorResponse(
-      `You've reached today's limit of ${DAILY_IMAGE_LIMIT} images. It resets at midnight UTC.`,
-      429,
-    )
   }
 
   const prompt = buildPrompt(style, details, Boolean(photo), customStyle)
